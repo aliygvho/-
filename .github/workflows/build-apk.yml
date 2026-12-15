@@ -20,6 +20,12 @@ jobs:
         run: |
           pip install flet PyYAML requests httpx json-repair Jinja2 openpyxl xlrd
 
+      - name: Accept Android licenses
+        run: |
+          flet build apk --yes 2>&1 || true
+          # Accept Android SDK licenses
+          yes | flutter doctor --android-licenses || true
+
       - name: Build APK with Flet
         run: |
           flet build apk --yes
