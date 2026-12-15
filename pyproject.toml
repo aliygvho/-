@@ -1,0 +1,18 @@
+[project]
+name = "silkloom-mobile"
+version = "1.0.1"
+description = "SilkLoom Mobile - 批量文本 LLM 处理工具"
+requires-python = ">=3.10"
+
+[tool.flet]
+name = "SilkLoom"
+company = "LeLiu-GeoAI"
+product = "SilkLoom Mobile"
+copyright = "Copyright 2025 LeLiu-GeoAI"
+license = "GPLv3"
+
+[tool.flet.android]
+app_name = "SilkLoom"
+package = "com.silkloom.app"
+min_sdk = 24
+target_sdk = 33
