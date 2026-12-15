@@ -22,20 +22,12 @@ jobs:
 
       - name: Install Flutter SDK
         run: |
-          # Run flet build once to trigger Flutter SDK installation
           flet build apk --yes 2>&1 || true
-          # Flet installs Flutter to ~/flutter/<version>
           export FLUTTER_BIN=$(ls -d ~/flutter/*/bin 2>/dev/null | head -1)
           if [ -n "$FLUTTER_BIN" ]; then
             export PATH="$FLUTTER_BIN:$PATH"
-            echo "Flutter SDK at: $FLUTTER_BIN"
             flutter --version
-            # Accept Android licenses
             yes | flutter doctor --android-licenses 2>&1 || true
-            echo "Android licenses accepted"
-          else
-            echo "Flutter SDK not found, trying alternative path..."
-            ls -la ~/flutter/ 2>/dev/null || echo "No flutter dir"
           fi
 
       - name: Build APK
@@ -54,7 +46,7 @@ jobs:
           retention-days: 30
 
       - name: Release APK
-        if: github.event_name == 'push'
+        if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v1
         with:
           files: build/apk/*.apk
