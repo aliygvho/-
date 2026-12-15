@@ -68,7 +68,7 @@ def build_home_page():
         Divider(height=1),
         Text("1. 选择数据文件", size=18, weight=FontWeight.W500),
         Text("支持格式: CSV, Excel, JSONL", size=12, color=ft.colors.ON_SURFACE_VARIANT),
-        ElevatedButton("选择数据文件", icon=Icons.UPLOAD_FILE, on_click=lambda e: on_pick_file(e)),
+        ElevatedButton("选择数据文件", icon=Icons.UPLOAD_FILE, on_click=lambda e: on_pick_file(e),
                        style=ft.ButtonStyle(padding=padding.all(16), shape=ft.RoundedRectangleBorder(radius=12))),
         Text(state.file_path or "未选择文件", size=12, selectable=True, text_align=TextAlign.START),
         Divider(height=1),
