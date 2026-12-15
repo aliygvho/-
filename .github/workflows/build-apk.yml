@@ -20,13 +20,21 @@ jobs:
         run: |
           pip install flet PyYAML requests httpx json-repair Jinja2 openpyxl xlrd
 
-      - name: Accept Android licenses
+      - name: Install Flutter SDK and accept licenses
         run: |
-          flet build apk --yes 2>&1 || true
-          # Accept Android SDK licenses
-          yes | flutter doctor --android-licenses || true
+          # First run to install Flutter SDK (will fail on licenses, that's ok)
+          flet build apk --yes || true
+          # Find Flutter SDK path
+          FLUTTER_DIR=$(find ~ -name "flutter" -type d 2>/dev/null | head -1)
+          if [ -n "$FLUTTER_DIR" ]; then
+            export PATH="$FLUTTER_DIR/bin:$PATH"
+            echo "Flutter found at: $FLUTTER_DIR"
+            flutter --version
+            # Accept Android licenses
+            yes | flutter doctor --android-licenses || true
+          fi
 
-      - name: Build APK with Flet
+      - name: Build APK
         run: |
           flet build apk --yes
 
