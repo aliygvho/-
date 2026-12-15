@@ -1,0 +1,19 @@
+name: silkloom
+description: SilkLoom Mobile - 批量文本 LLM 处理工具
+
+scripts:
+  build_apk:
+    name: Build Android APK
+    instance_type: mac_mini_pro
+    max_build_duration: 120
+    environment:
+      groups:
+        - android
+        - flutter
+        - python
+    working_dir: .
+    script: |
+      pip install flet PyYAML requests httpx json-repair Jinja2 openpyxl xlrd
+      flet build apk --no-pub
+    artifacts:
+      - build/apk/*.apk
