@@ -1,0 +1,8 @@
+"""Application metadata."""
+APP_NAME = "SilkLoom"
+APP_VERSION = "1.0.1"
+APP_DESCRIPTION = "批量文本提取、分类与总结的移动端 LLM 工具"
+APP_LICENSE = "GPLv3"
+APP_COPYRIGHT = "版权所有 © 2025 LeLiu-GeoAI"
+APP_SUPPORT_EMAIL = "liule@lreis.ac.cn"
+APP_REPO_URL = "https://github.com/LeLiu-GeoAI/SilkLoom"
