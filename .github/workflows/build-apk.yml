@@ -38,21 +38,24 @@ jobs:
 
       - name: Install Flutter SDK
         run: |
-          # Only install if not cached
           export FLUTTER_BIN=$(ls -d ~/flutter/*/bin 2>/dev/null | head -1)
           if [ -z "$FLUTTER_BIN" ]; then
-            echo "Flutter SDK not cached, installing via flet..."
-            # Trigger Flet auto-install with --yes, but only for SDK setup
-            flet build apk --yes 2>&1 || true
+            echo "Flutter SDK not cached, installing..."
+            # Use flet's auto-install (lightweight, --yes skips prompts)
+            flet build apk --yes --skip-flutter-doctor --no-compile-app --no-compile-packages 2>&1 || true
             export FLUTTER_BIN=$(ls -d ~/flutter/*/bin 2>/dev/null | head -1)
-          fi
-          if [ -n "$FLUTTER_BIN" ]; then
-            export PATH="$FLUTTER_BIN:$PATH"
-            echo "Flutter SDK: $FLUTTER_BIN"
-            flutter --version
-            # Accept Android SDK licenses (idempotent, safe to re-run)
-            yes | flutter doctor --android-licenses 2>&1 || true
+            if [ -n "$FLUTTER_BIN" ]; then
+              export PATH="$FLUTTER_BIN:$PATH"
+              echo "Flutter SDK installed: $FLUTTER_BIN"
+              flutter --version
+              # Accept Android SDK licenses only on fresh install
+              yes | flutter doctor --android-licenses 2>&1 || true
+            fi
           else
+            echo "Flutter SDK cached: $FLUTTER_BIN"
+            export PATH="$FLUTTER_BIN:$PATH"
+          fi
+          if [ -z "$FLUTTER_BIN" ]; then
             echo "ERROR: Flutter SDK not found"
             exit 1
           fi
@@ -60,12 +63,9 @@ jobs:
       - name: Build APK
         run: |
           export FLUTTER_BIN=$(ls -d ~/flutter/*/bin 2>/dev/null | head -1)
-          if [ -n "$FLUTTER_BIN" ]; then
-            export PATH="$FLUTTER_BIN:$PATH"
-          fi
-          # --no-compile-app: skip Python bytecode compilation (faster build)
-          # --no-compile-packages: skip package compilation
-          flet build apk --yes --no-compile-app --no-compile-packages
+          export PATH="$FLUTTER_BIN:$PATH"
+          # Skip: compile-app, compile-packages, flutter-doctor (on failure)
+          flet build apk --yes --no-compile-app --no-compile-packages --skip-flutter-doctor
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
