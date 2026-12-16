@@ -3,11 +3,14 @@ name: Build Android APK
 on:
   push:
     branches: [ main, master ]
+    tags: [ 'v*' ]
   workflow_dispatch:
 
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 120
+
     steps:
       - uses: actions/checkout@v4
 
@@ -15,6 +18,7 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+          cache: 'pip'
 
       - name: Install dependencies
         run: |
@@ -22,12 +26,20 @@ jobs:
 
       - name: Install Flutter SDK
         run: |
+          # First run to trigger Flutter SDK auto-installation
           flet build apk --yes 2>&1 || true
+          # Locate Flutter SDK installed by Flet
           export FLUTTER_BIN=$(ls -d ~/flutter/*/bin 2>/dev/null | head -1)
           if [ -n "$FLUTTER_BIN" ]; then
             export PATH="$FLUTTER_BIN:$PATH"
+            echo "Flutter SDK: $FLUTTER_BIN"
             flutter --version
+            # Accept Android SDK licenses
             yes | flutter doctor --android-licenses 2>&1 || true
+            echo "Android licenses accepted"
+          else
+            echo "WARNING: Flutter SDK not found at ~/flutter/"
+            ls -la ~/flutter/ 2>/dev/null || echo "No flutter directory"
           fi
 
       - name: Build APK
@@ -38,17 +50,24 @@ jobs:
           fi
           flet build apk --yes
 
-      - name: Upload APK
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: silkloom-apk
           path: build/apk/*.apk
           retention-days: 30
 
-      - name: Release APK
-        if: github.ref_type == 'tag'
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v1
         with:
           files: build/apk/*.apk
+          generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Notify Success
+        if: success()
+        run: |
+          echo "APK built successfully!"
+          ls -lh build/apk/*.apk
