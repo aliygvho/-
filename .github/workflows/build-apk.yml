@@ -27,22 +27,34 @@ jobs:
         run: |
           pip install flet PyYAML requests httpx json-repair Jinja2 openpyxl xlrd
 
+      # Cache Flutter SDK to avoid re-downloading ~1GB on every build
+      - name: Cache Flutter SDK
+        uses: actions/cache@v4
+        with:
+          path: ~/flutter
+          key: flutter-sdk-${{ runner.os }}-${{ hashFiles('.github/workflows/build-apk.yml') }}
+          restore-keys: |
+            flutter-sdk-${{ runner.os }}-
+
       - name: Install Flutter SDK
         run: |
-          # First run to trigger Flutter SDK auto-installation
-          flet build apk --yes 2>&1 || true
-          # Locate Flutter SDK installed by Flet
+          # Only install if not cached
           export FLUTTER_BIN=$(ls -d ~/flutter/*/bin 2>/dev/null | head -1)
+          if [ -z "$FLUTTER_BIN" ]; then
+            echo "Flutter SDK not cached, installing via flet..."
+            # Trigger Flet auto-install with --yes, but only for SDK setup
+            flet build apk --yes 2>&1 || true
+            export FLUTTER_BIN=$(ls -d ~/flutter/*/bin 2>/dev/null | head -1)
+          fi
           if [ -n "$FLUTTER_BIN" ]; then
             export PATH="$FLUTTER_BIN:$PATH"
             echo "Flutter SDK: $FLUTTER_BIN"
             flutter --version
-            # Accept Android SDK licenses
+            # Accept Android SDK licenses (idempotent, safe to re-run)
             yes | flutter doctor --android-licenses 2>&1 || true
-            echo "Android licenses accepted"
           else
-            echo "WARNING: Flutter SDK not found at ~/flutter/"
-            ls -la ~/flutter/ 2>/dev/null || echo "No flutter directory"
+            echo "ERROR: Flutter SDK not found"
+            exit 1
           fi
 
       - name: Build APK
@@ -51,7 +63,9 @@ jobs:
           if [ -n "$FLUTTER_BIN" ]; then
             export PATH="$FLUTTER_BIN:$PATH"
           fi
-          flet build apk --yes
+          # --no-compile-app: skip Python bytecode compilation (faster build)
+          # --no-compile-packages: skip package compilation
+          flet build apk --yes --no-compile-app --no-compile-packages
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
